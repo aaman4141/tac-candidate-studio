@@ -4,13 +4,11 @@ from typing import List, Literal
 from pydantic import BaseModel, Field
 
 # --- CLOUD_RAG_GUARD ---
-try:
     from langchain_core.documents import Document
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     from langchain_community.vectorstores import Chroma
     from langchain_ollama import OllamaEmbeddings, ChatOllama
     _RAG_DEPS_AVAILABLE = True
-except Exception:
     Document = object  # type: ignore
     RecursiveCharacterTextSplitter = None
     Chroma = None
@@ -19,22 +17,20 @@ except Exception:
     _RAG_DEPS_AVAILABLE = False
 
 
-if _RAG_DEPS_AVAILABLE and ChatOllama is not None:
-    try:
-        llm = ChatOllama(model="qwen2.5:3b", temperature=0)
 try:
-    embeddings = OllamaEmbeddings(model="nomic-embed-text")
-    except Exception:
-        llm = None
-else:
+    llm = ChatOllama(model="qwen2.5:3b", temperature=0) if (_RAG_DEPS_AVAILABLE and ChatOllama is not None) else None
+except Exception:
     llm = None
+try:
+    embeddings = OllamaEmbeddings(model="nomic-embed-text") if (_RAG_DEPS_AVAILABLE and OllamaEmbeddings is not None) else None
+except Exception:
+    embeddings = None
 
 Background = Literal["windows", "network", "both"]
 Product = Literal["netscaler", "citrix_daas"]
 
 
 def build_vector_store(docs_dir: str = "./docs", persist_dir: str = "./chroma_db_v2")
-except Exception:
     embeddings = None:
     if os.path.exists(persist_dir):
         return Chroma(persist_directory=persist_dir, embedding_function=embeddings)
@@ -347,7 +343,6 @@ def _escape_control_chars_in_strings(s: str) -> str:
                 out.append("\\r")
             elif ch == "\t":
                 out.append("\\t")
-            else:
                 out.append(" ")
             continue
         out.append(ch)
@@ -361,7 +356,6 @@ def _extract_json(raw: str):
     end = cleaned.rfind("]")
     if start != -1 and end != -1:
         cleaned = cleaned[start : end + 1]
-    try:
         return json.loads(cleaned)
     except json.JSONDecodeError:
         fixed = _escape_control_chars_in_strings(cleaned)
@@ -398,14 +392,12 @@ Return ONLY a JSON array of {duration_days} objects:
 ]
 """.strip()
     raw = llm.invoke(prompt).content
-    try:
         data = _extract_json(raw)
         if isinstance(data, list) and data:
             for item in data:
                 if isinstance(item.get("mermaid"), str):
                     item["mermaid"] = item["mermaid"].replace("\\n", "\n").strip()
             return data
-    except Exception:
         pass
 
     fallback = []
@@ -518,7 +510,6 @@ def generate_topic_audio(script_text: str, filename_key: str) -> str | None:
     if not clean_text:
         return None
 
-    try:
         subprocess.run(["say", "-o", str(aiff_path), clean_text], check=True)
         subprocess.run(
             ["afconvert", "-f", "m4af", "-d", "aac", str(aiff_path), str(m4a_path)],
@@ -526,7 +517,6 @@ def generate_topic_audio(script_text: str, filename_key: str) -> str | None:
         )
         aiff_path.unlink(missing_ok=True)
         return str(m4a_path)
-    except Exception:
         return str(aiff_path) if aiff_path.exists() else None
 
 COMPILED_SOURCES = [
