@@ -371,13 +371,18 @@ def generate_crisp_tac_plan(prior_background: str, target_stack: str, duration_d
     if not _RAG_DEPS_AVAILABLE or llm is None:
         return []
     prompt = (
-        f"Create a crisp {duration_days}-day TAC onboarding plan.\n"
-        f"Candidate background: {prior_background} | Target stack: {target_stack}\n"
-        "- Early days: Very basic Networking (IP, Subnet, DNS, Routing, NAT) -> TCP (3-way handshake, RST, retransmissions, ports) -> SSL/TLS (Certificates, PKI, handshake, ciphers).\n"
-        f"- Later days: Move into {target_stack} product (NetScaler Load Balancing VIPs, Services, Monitors, Persistence, SSL Offload/Bridge, nstrace, Citrix DaaS/VDA/Gateway TAC triage).\n\n"
-        "Keep every title under 6 words and every bullet under 10 words.\n"
-        f"Return ONLY a JSON array of {duration_days} objects:\n"
-        '[{"day": 1, "title": "...", "hours": 4, "topics": ["..."], "bullets": ["..."]}]'
+        f"Create a structured {duration_days}-day TAC engineer onboarding plan.\n"
+        f"Candidate background: {prior_background} | Target stack: {target_stack}\n\n"
+        "STRICT SEQUENCING RULE:\n"
+        "- Phase 1 (first 55% of days): Deep Networking Foundations ONLY (do NOT mention NetScaler yet). Cover in order: "
+        "OSI & TCP/IP encapsulation, L2/ARP/VLAN/switching, IP/Subnetting/CIDR/NAT/Routing, DNS resolution & records, "
+        "TCP internals (3-way handshake, seq/ack, windowing, RST, retransmissions, ports), HTTP/HTTPS, SSL/TLS & PKI certificates.\n"
+        "- Phase 2 (remaining 45% of days): Core NetScaler & Citrix TAC ONLY after networking is complete. Cover in order: "
+        "NetScaler architecture (NSIP/SNIP/VIP & packet flow), Load Balancing (vServers, Services, Monitors, Persistence, Methods), "
+        "SSL Offload/Bridge/Profiles, nstrace/nsconmsg/reset code troubleshooting, and Citrix Gateway/DaaS/VDA triage.\n\n"
+        "Keep every title concise (under 7 words) and include 4-5 substantive learning bullets per day.\n"
+        f"Return ONLY a valid JSON array of {duration_days} objects:\n"
+        '[{"day": 1, "phase": "Networking", "title": "...", "hours": 4, "topics": ["..."], "bullets": ["..."]}]'
     )
     raw = llm.invoke(prompt).content
     data = _extract_json(raw)
@@ -454,21 +459,34 @@ AUDIO_DIR.mkdir(exist_ok=True)
 
 
 def generate_visual_topics(day_item: dict, prior_background: str, target_stack: str) -> list[dict]:
-    prompt = f"""
-Create a VISUAL-FIRST, minimal-theory lesson for Day {day_item['day']}: {day_item['title']}.
-Candidate background: {prior_background} | Target stack: {target_stack}
-Topics to cover: {', '.join(day_item['topics'])}
-
-For EACH topic, return:
-1. "topic": short topic name
-2. "mermaid": a clean Mermaid flowchart or sequenceDiagram (using flowchart LR or sequenceDiagram) showing how packets/components actually work. Do NOT include ```mermaid fences inside the string.
-3. "key_points": exactly 3 ultra-short bullet takeaways (under 12 words each)
-4. "audio_script": a friendly, conversational 4-6 sentence walkthrough explaining the diagram step by step as if speaking to a new TAC engineer. No markdown, no symbols, no code blocks.
-
-Return ONLY a valid JSON array of objects, one per topic.
-""".strip()
-    return _extract_json(llm.invoke(prompt).content)
-
+    if not _RAG_DEPS_AVAILABLE or llm is None:
+        return []
+    day_num = day_item.get('day', 1)
+    day_title = day_item.get('title', '')
+    phase = day_item.get('phase', 'Networking')
+    topics_str = ', '.join(day_item.get('topics', []))
+    prompt = (
+        f"Create a THEORY-RICH, INTERACTIVE lesson for Day {day_num} ({phase}): {day_title}.\n"
+        f"Candidate background: {prior_background} | Target stack: {target_stack}\n"
+        f"Topics to cover: {topics_str}\n\n"
+        "For EACH topic, return a JSON object with:\n"
+        "1. \"topic\": short topic name\n"
+        "2. \"theory\": 2-3 clear, detailed paragraphs explaining how it works at packet/protocol level, why it matters, and common TAC failure modes.\n"
+        "3. \"mermaid\": a clean Mermaid flowchart LR or sequenceDiagram showing packet/component flow. Do NOT include mermaid fences.\n"
+        "4. \"key_points\": 4-5 concise bullet takeaways.\n"
+        "5. \"audio_script\": a friendly 5-7 sentence spoken walkthrough of the diagram and troubleshooting mindset. No markdown, no symbols.\n"
+        "6. \"checkpoints\": an array of 2 interactive multiple-choice questions to test understanding right after this topic. "
+        "Each checkpoint must have: \"question\", \"options\" (4 strings labeled A-D), \"answer\" (single letter A/B/C/D), \"explanation\" (1-2 sentences).\n\n"
+        "Return ONLY a valid JSON array of objects, one per topic."
+    )
+    raw = llm.invoke(prompt).content
+    data = _extract_json(raw)
+    if isinstance(data, list) and data:
+        for item in data:
+            if isinstance(item.get("mermaid"), str):
+                item["mermaid"] = item["mermaid"].replace("\\n", "\n").strip()
+        return data
+    return []
 
 def generate_topic_audio(script_text: str, filename_key: str) -> str | None:
     aiff_path = AUDIO_DIR / f"{filename_key}.aiff"

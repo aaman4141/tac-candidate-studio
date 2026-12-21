@@ -15,6 +15,13 @@ from portal_db import (
     save_day_questions,
 )
 from tac_exam_bank import load_exam_bank
+try:
+    from attention_checks import is_day_unlocked, render_focus_guard, render_topic_with_checks
+except ImportError:
+    is_day_unlocked = None
+    render_focus_guard = None
+    render_topic_with_checks = None
+
 from trainer_v2 import (
     DAY1_REVIEW_LINKS,
     OSI_CURRICULUM,
