@@ -2,11 +2,22 @@ import os
 from pathlib import Path
 from typing import List, Literal
 from pydantic import BaseModel, Field
-from langchain_community.document_loaders import TextLoader, PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_chroma import Chroma
-from langchain_ollama import OllamaEmbeddings, ChatOllama
-from langchain_core.prompts import ChatPromptTemplate
+
+# --- CLOUD_RAG_GUARD ---
+try:
+    from langchain_core.documents import Document
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from langchain_community.vectorstores import Chroma
+    from langchain_ollama import OllamaEmbeddings, ChatOllama
+    _RAG_DEPS_AVAILABLE = True
+except Exception:
+    Document = object  # type: ignore
+    RecursiveCharacterTextSplitter = None
+    Chroma = None
+    OllamaEmbeddings = None
+    ChatOllama = None
+    _RAG_DEPS_AVAILABLE = False
+
 
 llm = ChatOllama(model="qwen2.5:3b", temperature=0)
 embeddings = OllamaEmbeddings(model="nomic-embed-text")
