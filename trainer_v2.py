@@ -1,14 +1,17 @@
 import os
+import json
 from pathlib import Path
 from typing import List, Literal
 from pydantic import BaseModel, Field
 
 # --- CLOUD_RAG_GUARD ---
+try:
     from langchain_core.documents import Document
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     from langchain_community.vectorstores import Chroma
     from langchain_ollama import OllamaEmbeddings, ChatOllama
     _RAG_DEPS_AVAILABLE = True
+except Exception:
     Document = object  # type: ignore
     RecursiveCharacterTextSplitter = None
     Chroma = None
@@ -16,11 +19,11 @@ from pydantic import BaseModel, Field
     ChatOllama = None
     _RAG_DEPS_AVAILABLE = False
 
-
 try:
     llm = ChatOllama(model="qwen2.5:3b", temperature=0) if (_RAG_DEPS_AVAILABLE and ChatOllama is not None) else None
 except Exception:
     llm = None
+
 try:
     embeddings = OllamaEmbeddings(model="nomic-embed-text") if (_RAG_DEPS_AVAILABLE and OllamaEmbeddings is not None) else None
 except Exception:
@@ -30,8 +33,9 @@ Background = Literal["windows", "network", "both"]
 Product = Literal["netscaler", "citrix_daas"]
 
 
-def build_vector_store(docs_dir: str = "./docs", persist_dir: str = "./chroma_db_v2")
-    embeddings = None:
+def build_vector_store(docs_dir: str = "./docs", persist_dir: str = "./chroma_db_v2"):
+    if not _RAG_DEPS_AVAILABLE or Chroma is None or embeddings is None:
+        return None
     if os.path.exists(persist_dir):
         return Chroma(persist_directory=persist_dir, embedding_function=embeddings)
 
@@ -350,74 +354,34 @@ def _escape_control_chars_in_strings(s: str) -> str:
 
 
 def _extract_json(raw: str):
-    cleaned = raw.strip()
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
-    start = cleaned.find("[")
-    end = cleaned.rfind("]")
-    if start != -1 and end != -1:
-        cleaned = cleaned[start : end + 1]
-        return json.loads(cleaned)
+    try:
+        cleaned = raw.strip()
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+        start = cleaned.find("[")
+        end = cleaned.rfind("]")
+        if start != -1 and end != -1:
+            cleaned = cleaned[start : end + 1]
+            return json.loads(cleaned)
     except json.JSONDecodeError:
         fixed = _escape_control_chars_in_strings(cleaned)
         return json.loads(fixed)
 
 
-def generate_crisp_tac_plan(
-    target_stack: str,
-    prior_background: str,
-    experience_level: str,
-    duration_days: int = 5,
-) -> list[dict]:
-    prompt = f"""
-You are a NetScaler and Citrix TAC Manager. Build a SHORT, CRISP {duration_days}-day onboarding plan.
-
-Candidate:
-- Target Stack: {target_stack}
-- Prior Background: {prior_background}
-- Level: {experience_level}
-
-Strict order (NEVER skip basics):
-- Early days: Very basic Networking (IP, Subnet, DNS, Routing, NAT) -> TCP (3-way handshake, RST, retransmissions, ports) -> SSL/TLS (Certificates, PKI, handshake, ciphers).
-- Later days: Move into {target_stack} product (NetScaler Load Balancing VIPs, Services, Monitors, Persistence, SSL Offload/Bridge, nstrace, Citrix DaaS/VDA/Gateway TAC triage).
-
-Keep every title under 6 words and every bullet under 10 words.
-Return ONLY a JSON array of {duration_days} objects:
-[
-  {{
-    "day": 1,
-    "phase": "Basics",
-    "title": "Networking & DNS Essentials",
-    "topics": ["IP, subnet, routing basics", "DNS resolution flow", "NAT & firewall ports"]
-  }}
-]
-""".strip()
+def generate_crisp_tac_plan(prior_background: str, target_stack: str, duration_days: int) -> list[dict]:
+    if not _RAG_DEPS_AVAILABLE or llm is None:
+        return []
+    prompt = (
+        f"Create a crisp {duration_days}-day TAC onboarding plan.\n"
+        f"Candidate background: {prior_background} | Target stack: {target_stack}\n"
+        "- Early days: Very basic Networking (IP, Subnet, DNS, Routing, NAT) -> TCP (3-way handshake, RST, retransmissions, ports) -> SSL/TLS (Certificates, PKI, handshake, ciphers).\n"
+        f"- Later days: Move into {target_stack} product (NetScaler Load Balancing VIPs, Services, Monitors, Persistence, SSL Offload/Bridge, nstrace, Citrix DaaS/VDA/Gateway TAC triage).\n\n"
+        "Keep every title under 6 words and every bullet under 10 words.\n"
+        f"Return ONLY a JSON array of {duration_days} objects:\n"
+        '[{"day": 1, "title": "...", "hours": 4, "topics": ["..."], "bullets": ["..."]}]'
+    )
     raw = llm.invoke(prompt).content
-        data = _extract_json(raw)
-        if isinstance(data, list) and data:
-            for item in data:
-                if isinstance(item.get("mermaid"), str):
-                    item["mermaid"] = item["mermaid"].replace("\\n", "\n").strip()
-            return data
-        pass
-
-    fallback = []
-    for i, topic_name in enumerate(day_item.get("topics", ["Core Concept"]), start=1):
-        fallback.append({
-            "topic": topic_name,
-            "mermaid": f"flowchart LR\n  A[Client] --> B[{target_stack.upper()}]\n  B --> C[Backend / {topic_name[:18]}]",
-            "key_points": [
-                f"Focus on {topic_name} fundamentals",
-                "Verify packet flow before config changes",
-                "Capture baseline logs for TAC triage",
-            ],
-            "audio_script": (
-                f"Welcome to {topic_name}. Start by tracing the client request "
-                f"into {target_stack}, verify routing and TLS state, and confirm "
-                f"the backend responds cleanly."
-            ),
-        })
-    return fallback
-
+    data = _extract_json(raw)
+    return data if isinstance(data, list) else []
 
 def generate_detailed_day_content(day_item: dict, prior_background: str, target_stack: str) -> str:
     prompt = f"""
@@ -555,7 +519,7 @@ DAY1_REVIEW_LINKS = [
 
 
 def build_day1_modules(target_stack: str) -> list[dict]:
-    """Structured 4-hour Day 1 (within 3-5h window) + 60m assessment blueprint."""
+    # Structured 4-hour Day 1 (within 3-5h window) + 60m assessment blueprint.
     return [
         {
             "block": 1,
@@ -627,7 +591,7 @@ def build_day1_modules(target_stack: str) -> list[dict]:
 
 
 def ensure_day1_plan_for_candidate(email: str, cand: dict) -> list[dict]:
-    """Ensure Day 1 is always populated with a 3-5h (240m) + 60m assessment plan."""
+    # Ensure Day 1 is always populated with a 3-5h (240m) + 60m assessment plan.
     import json
     from portal_db import get_candidate, upsert_candidate
 
