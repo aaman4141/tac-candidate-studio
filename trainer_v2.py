@@ -19,14 +19,23 @@ except Exception:
     _RAG_DEPS_AVAILABLE = False
 
 
-llm = ChatOllama(model="qwen2.5:3b", temperature=0)
-embeddings = OllamaEmbeddings(model="nomic-embed-text")
+if _RAG_DEPS_AVAILABLE and ChatOllama is not None:
+    try:
+        llm = ChatOllama(model="qwen2.5:3b", temperature=0)
+try:
+    embeddings = OllamaEmbeddings(model="nomic-embed-text")
+    except Exception:
+        llm = None
+else:
+    llm = None
 
 Background = Literal["windows", "network", "both"]
 Product = Literal["netscaler", "citrix_daas"]
 
 
-def build_vector_store(docs_dir: str = "./docs", persist_dir: str = "./chroma_db_v2"):
+def build_vector_store(docs_dir: str = "./docs", persist_dir: str = "./chroma_db_v2")
+except Exception:
+    embeddings = None:
     if os.path.exists(persist_dir):
         return Chroma(persist_directory=persist_dir, embedding_function=embeddings)
 
