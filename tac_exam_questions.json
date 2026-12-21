@@ -1,0 +1,286 @@
+{
+  "netscaler": [
+    {
+      "id": "ns_basic_01",
+      "domain": "Foundations & IPs",
+      "source": "NetScaler Docs",
+      "question": "What is the primary purpose of the NSIP (NetScaler IP) address?",
+      "options": [
+        "Management, HA/cluster communication, and appliance-level control traffic",
+        "Serving end-user HTTPS traffic on load-balanced VIPs",
+        "Replacing the default gateway on backend VDA servers",
+        "Storing nstrace capture files in RAM only"
+      ],
+      "answer": "Management, HA/cluster communication, and appliance-level control traffic",
+      "explanation": "NSIP is the management IP used for GUI/CLI access, licensing, HA sync, and control plane traffic."
+    },
+    {
+      "id": "ns_basic_02",
+      "domain": "Foundations & IPs",
+      "source": "NetScaler Docs",
+      "question": "What is a VIP (Virtual IP) on NetScaler ADC?",
+      "options": [
+        "The IP address clients connect to for a virtual server (LB, CS, or Gateway)",
+        "The physical MAC address of SFP+ port 1/1",
+        "A backup IP used only during firmware upgrades",
+        "The DNS forwarder IP inside Active Directory"
+      ],
+      "answer": "The IP address clients connect to for a virtual server (LB, CS, or Gateway)",
+      "explanation": "Clients target the VIP; NetScaler terminates or forwards that traffic according to the bound vserver."
+    },
+    {
+      "id": "ns_basic_03",
+      "domain": "Packet Flow",
+      "source": "NetScaler Packet Flow Guide",
+      "question": "By default, what source IP does NetScaler use to open backend connections to servers and run health monitors?",
+      "options": [
+        "A SNIP (Subnet IP) or MIP (Mapped IP)",
+        "The client's public IP automatically without configuration",
+        "The DHCP server IP",
+        "Loopback 127.0.0.1"
+      ],
+      "answer": "A SNIP (Subnet IP) or MIP (Mapped IP)",
+      "explanation": "NetScaler uses split-leg connections, typically sourcing server-side traffic and monitors from a SNIP/MIP."
+    },
+    {
+      "id": "ns_basic_04",
+      "domain": "Packet Flow",
+      "source": "NetScaler Docs",
+      "question": "What is the main difference between Content Switching (CS) and Load Balancing (LB) virtual servers?",
+      "options": [
+        "CS inspects request attributes (like Host/URL) to pick a target LB vserver; LB distributes across services",
+        "LB only works for UDP and CS only works for ICMP",
+        "CS replaces SSL certificates and LB disables health monitors",
+        "There is no difference; they are aliases"
+      ],
+      "answer": "CS inspects request attributes (like Host/URL) to pick a target LB vserver; LB distributes across services",
+      "explanation": "CS evaluates policies first (e.g., /app vs /admin) and routes to the matching LB vserver."
+    },
+    {
+      "id": "ns_basic_05",
+      "domain": "Health Monitors",
+      "source": "NetScaler Docs",
+      "question": "Why can a NetScaler service show DOWN even when the backend web server is running?",
+      "options": [
+        "The bound monitor expects a different status/response, port, or lacks SNIP reachability",
+        "ARP is disabled on the client laptop",
+        "TLS 1.3 cannot use TCP port 443",
+        "ns.conf is read-only"
+      ],
+      "answer": "The bound monitor expects a different status/response, port, or lacks SNIP reachability",
+      "explanation": "Monitors mark services UP/DOWN based on probe success, expected strings/codes, and network pathing."
+    },
+    {
+      "id": "ns_basic_06",
+      "domain": "Persistence",
+      "source": "NetScaler Docs",
+      "question": "What does COOKIEINSERT persistence do on an HTTP/SSL load balancing vserver?",
+      "options": [
+        "Inserts a NetScaler-managed cookie so returning requests stay pinned to the same backend service",
+        "Encrypts the Ethernet frame with 802.1Q VLAN tags",
+        "Forces all clients through a single DNS resolver",
+        "Disables TCP 3-way handshakes"
+      ],
+      "answer": "Inserts a NetScaler-managed cookie so returning requests stay pinned to the same backend service",
+      "explanation": "Cookie insert maintains session affinity across requests even when clients share a NAT IP."
+    },
+    {
+      "id": "ns_basic_07",
+      "domain": "SSL / TLS",
+      "source": "NetScaler SSL Docs",
+      "question": "What is SSL Offloading on NetScaler ADC?",
+      "options": [
+        "Decrypting incoming TLS at the VIP so NetScaler can inspect/apply policies and optionally re-encrypt",
+        "Deleting the private key from the appliance",
+        "Running HTTP without TCP",
+        "Blocking all SNI extensions"
+      ],
+      "answer": "Decrypting incoming TLS at the VIP so NetScaler can inspect/apply policies and optionally re-encrypt",
+      "explanation": "Offloading lets NetScaler read headers for CS/Rewrite/Responder/AppFW before forwarding."
+    },
+    {
+      "id": "ns_basic_08",
+      "domain": "SSL / TLS",
+      "source": "NetScaler SSL Docs",
+      "question": "Why is SNI (Server Name Indication) important on a shared SSL VIP?",
+      "options": [
+        "It tells the ADC which hostname the client wants so the right certificate can be selected",
+        "It assigns MAC addresses to VLAN trunks",
+        "It replaces OSPF routing tables",
+        "It compresses PNG images in nstrace"
+      ],
+      "answer": "It tells the ADC which hostname the client wants so the right certificate can be selected",
+      "explanation": "SNI is sent in ClientHello before encryption finishes, enabling multi-cert hosting on one IP."
+    },
+    {
+      "id": "ns_basic_09",
+      "domain": "Diagnostics",
+      "source": "CTX109304",
+      "question": "Which files are core to a NetScaler TAC support bundle / data collection?",
+      "options": [
+        "ns.conf, newnslog, nstrace captures, and system/error logs",
+        "Only browser bookmarks and wallpaper files",
+        "Windows Registry hives from the client PC",
+        "BIOS CMOS battery logs"
+      ],
+      "answer": "ns.conf, newnslog, nstrace captures, and system/error logs",
+      "explanation": "Configuration, counters/logs, and packet traces are needed to correlate state and root cause."
+    },
+    {
+      "id": "ns_basic_10",
+      "domain": "High Availability",
+      "source": "NetScaler HA Docs",
+      "question": "In a NetScaler HA pair, what is the role of the Primary node?",
+      "options": [
+        "Actively processes traffic and propagates config changes to the Secondary node",
+        "Stays powered off until manual failover",
+        "Only answers DNS queries",
+        "Replaces the upstream firewall"
+      ],
+      "answer": "Actively processes traffic and propagates config changes to the Secondary node",
+      "explanation": "The Primary node serves traffic while syncing configuration/state to the Secondary."
+    }
+  ],
+  "citrix_daas": [
+    {
+      "id": "daas_basic_01",
+      "domain": "Architecture Basics",
+      "source": "Citrix DaaS Docs",
+      "question": "What is the primary role of the Delivery Controller in Citrix Virtual Apps and Desktops / DaaS?",
+      "options": [
+        "Brokers connections, authenticates/authorizes session requests, and manages VDA registration state",
+        "Renders 4K video on the user's monitor GPU",
+        "Acts as the ISP BGP border router",
+        "Replaces Active Directory DNS zones"
+      ],
+      "answer": "Brokers connections, authenticates/authorizes session requests, and manages VDA registration state",
+      "explanation": "Delivery Controllers coordinate brokering, power management, and VDA registration."
+    },
+    {
+      "id": "daas_basic_02",
+      "domain": "Architecture Basics",
+      "source": "Citrix DaaS Docs",
+      "question": "What does a VDA (Virtual Delivery Agent) do?",
+      "options": [
+        "Runs on the target OS/machine to register with brokers and host the user's ICA/HDX session",
+        "Configures VLAN trunks on top-of-rack switches",
+        "Issues public TLS root certificates",
+        "Captures NetScaler PCB counters"
+      ],
+      "answer": "Runs on the target OS/machine to register with brokers and host the user's ICA/HDX session",
+      "explanation": "The VDA enables desktop/app hosting and establishes the HDX/ICA session with the client."
+    },
+    {
+      "id": "daas_basic_03",
+      "domain": "StoreFront & Workspace",
+      "source": "Citrix StoreFront Docs",
+      "question": "What is the main job of StoreFront?",
+      "options": [
+        "Aggregates resources from sites, handles store authentication, and generates ICA launch files",
+        "Stores VMware/Hyper-V ISO images",
+        "Replaces NTP time synchronization",
+        "Performs Layer 1 optical power checks"
+      ],
+      "answer": "Aggregates resources from sites, handles store authentication, and generates ICA launch files",
+      "explanation": "StoreFront presents enumerated apps/desktops and provides the launch instructions to Workspace."
+    },
+    {
+      "id": "daas_basic_04",
+      "domain": "Gateway & STA",
+      "source": "Citrix Gateway Docs",
+      "question": "What is the purpose of an STA (Secure Ticket Authority)?",
+      "options": [
+        "Issues short-lived opaque tickets so NetScaler Gateway can validate authorized launch requests",
+        "Encrypts hard drives with BitLocker",
+        "Balances DHCP leases across subnets",
+        "Compiles MSI installers"
+      ],
+      "answer": "Issues short-lived opaque tickets so NetScaler Gateway can validate authorized launch requests",
+      "explanation": "STA tickets bind a launch request to a valid brokered session without exposing internal topology."
+    },
+    {
+      "id": "daas_basic_05",
+      "domain": "Protocols",
+      "source": "Citrix HDX Docs",
+      "question": "What are ICA and HDX?",
+      "options": [
+        "Citrix remoting protocol and technologies that deliver display, keyboard/mouse, audio, and redirection",
+        "Routing protocols that replace OSPF and BGP",
+        "File systems used by Linuxext4 partitions",
+        "Email authentication records (SPF/DKIM)"
+      ],
+      "answer": "Citrix remoting protocol and technologies that deliver display, keyboard/mouse, audio, and redirection",
+      "explanation": "HDX builds on the ICA protocol to optimize graphics, virtual channels, and WAN transport."
+    },
+    {
+      "id": "daas_basic_06",
+      "domain": "Registration",
+      "source": "Citrix DaaS Troubleshooting",
+      "question": "What is the most basic prerequisite for a VDA to register with a Delivery Controller?",
+      "options": [
+        "Name resolution, network reachability on broker ports, and valid controller list configuration",
+        "An active RDP license on the user's phone",
+        "Disabling Windows Firewall permanently on all domain controllers",
+        "A 100 Gbps fiber link"
+      ],
+      "answer": "Name resolution, network reachability on broker ports, and valid controller list configuration",
+      "explanation": "Registration fails quickly if DNS, broker list settings, or required ports are blocked."
+    },
+    {
+      "id": "daas_basic_07",
+      "domain": "Time & Identity",
+      "source": "Citrix DaaS Docs",
+      "question": "Why is NTP time synchronization critical across AD, Delivery Controllers, StoreFront, and VDAs?",
+      "options": [
+        "Kerberos authentication, TLS certificates, and short-lived tickets depend on accurate clocks",
+        "It speeds up SSD write endurance",
+        "It automatically fixes wrong subnet masks",
+        "It bypasses MFA prompts"
+      ],
+      "answer": "Kerberos authentication, TLS certificates, and short-lived tickets depend on accurate clocks",
+      "explanation": "Clock skew breaks Kerberos tickets and causes intermittent auth/launch failures."
+    },
+    {
+      "id": "daas_basic_08",
+      "domain": "Session Launch",
+      "source": "Citrix Launch Flow",
+      "question": "In a typical external Citrix Gateway launch, what happens right after authentication succeeds?",
+      "options": [
+        "Resources are enumerated, an ICA file with STA ticket is issued, and HDX connects via Gateway",
+        "The VDA reboots the hypervisor host",
+        "DNS zone transfers run to the client browser",
+        "The user's local NIC switches to promiscuous mode"
+      ],
+      "answer": "Resources are enumerated, an ICA file with STA ticket is issued, and HDX connects via Gateway",
+      "explanation": "After auth and enumeration, the client uses the ICA launch details to connect through Gateway."
+    },
+    {
+      "id": "daas_basic_09",
+      "domain": "Tools & Triage",
+      "source": "CTX111961",
+      "question": "What is CDFControl used for during Citrix troubleshooting?",
+      "options": [
+        "Capturing and decoding component-level trace logs during a reproduction window",
+        "Flashing switch firmware",
+        "Calculating CIDR blocks",
+        "Managing SSL cert renewals"
+      ],
+      "answer": "Capturing and decoding component-level trace logs during a reproduction window",
+      "explanation": "CDFControl captures timed traces across Citrix components to pinpoint failures."
+    },
+    {
+      "id": "daas_basic_10",
+      "domain": "Diagnostics",
+      "source": "Citrix Scout Docs",
+      "question": "What is Citrix Scout primarily designed to help engineers do?",
+      "options": [
+        "Collect standardized health checks and diagnostics for deployment/VDA triage",
+        "Replace Active Directory Group Policy",
+        "Route BGP full tables",
+        "Generate GIF animations"
+      ],
+      "answer": "Collect standardized health checks and diagnostics for deployment/VDA triage",
+      "explanation": "Scout gathers consistent diagnostic bundles and checks to speed up support investigations."
+    }
+  ]
+}
