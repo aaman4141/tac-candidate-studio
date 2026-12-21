@@ -443,7 +443,13 @@ def grade_day_assessment(questions: list[dict], user_answers: dict) -> tuple[flo
 import subprocess
 from pathlib import Path
 
-AUDIO_DIR = Path("/Users/ayushaman/engineer-trainer-ai/audio_cache")
+AUDIO_DIR = Path(__file__).resolve().parent / "audio_cache"
+try:
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    import tempfile
+    AUDIO_DIR = Path(tempfile.gettempdir()) / "audio_cache"
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 AUDIO_DIR.mkdir(exist_ok=True)
 
 
