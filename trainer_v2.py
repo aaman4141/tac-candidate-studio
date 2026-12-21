@@ -653,3 +653,17 @@ ROUTING_PROTOCOLS_GUIDE = [
     {"protocol": "BGP", "scope": "Exterior (EGP)", "metric": "Path attributes (AS-PATH, LocalPref)", "tac_note": "Verify prefix advertisements & GSLB egress"},
     {"protocol": "Static / PBR", "scope": "Host / Appliance", "metric": "Admin distance / rule order", "tac_note": "Fixes asymmetric SNIP return routing in NetScaler"},
 ]
+
+
+def load_training_resources(track: str = "NetScaler", verified_only: bool = True) -> list[dict]:
+    """Fallback resource loader when no external catalog is present."""
+    links = globals().get("DAY1_REVIEW_LINKS") or []
+    items = []
+    for item in links:
+        if isinstance(item, dict):
+            row = dict(item)
+            row.setdefault("track", track)
+            row.setdefault("verified", True)
+            if not verified_only or row.get("verified", True):
+                items.append(row)
+    return items
